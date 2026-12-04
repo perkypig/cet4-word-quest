@@ -72,7 +72,7 @@
           <button class="icon-btn" data-act="fav" title="${fav?'取消收藏':'收藏'}" style="color:${fav?'var(--coral)':''}">${icon('heart', 15)}</button>
         </div>
       </div>
-      <div class="wd-meaning">${WR.posHtml(w.meaning || w.short || '')}</div>
+      <div class="wd-meaning">${WR.posHtml(w.meaning || w.short || '', 'stack')}</div>
       <div class="row wrap" style="gap:5px">
         <span class="tag ${w.tier===1?'teal':w.tier===2?'gold':'coral'}">${w.tier===1?'基础':w.tier===2?'进阶':'挑战'}</span>
         <span class="tag dim">词频 #${w.rank>=99999?'—':fmt(w.rank)}</span>

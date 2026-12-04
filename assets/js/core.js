@@ -186,16 +186,26 @@
     return WORD_MAP.get(String(k).toLowerCase()) || null;
   }
   function wordMeaning(w){ return w.short || w.meaning || '—'; }
-  /* 词性前缀徽章：把 "n&vt. 滥用；恶习" 拆成徽章 [n] [vt] + 释义(滥用；恶习) */
+  /* 词性前缀徽章：把 "n&vt. 滥用；恶习" 拆成 [n] [vt] 滥用；恶习
+     "v. 加入十字军 / n. 十字军" 按 / 分段，每段各带徽章；
+     mode='stack' 时每段换行（弹窗），默认横排（列表） */
   const POS_TOKEN = '(?:a|ad|adj|adv|art|aux|conj|det|int|modal|n|num|prep|pron|rn|v|vi|vt)';
   const POS_RE = new RegExp('^' + POS_TOKEN + '(?:&' + POS_TOKEN + ')*\\.\\s*');
-  WR.posHtml = function(text){
-    const s = String(text || '');
-    const m = s.match(POS_RE);
-    if (!m) return esc(s);
+  const posChipify = function(seg){
+    const m = seg.match(POS_RE);
+    if (!m) return esc(seg);
     const pos = m[0].replace(/\s*\.?\s*$/, '').trim();
     const chips = pos.split('&').map(p => '<span class="pos-chip">' + esc(p) + '</span>').join('');
-    return chips + esc(s.slice(m[0].length));
+    return chips + esc(seg.slice(m[0].length));
+  };
+  WR.posHtml = function(text, mode){
+    const s = String(text || '');
+    const segs = s.split(' / ');
+    if (segs.length > 1 && segs.slice(1).every(t => POS_RE.test(t.trim()))){
+      const parts = segs.map(t => posChipify(t.trim()));
+      return mode === 'stack' ? parts.join('<br>') : parts.join(' ');
+    }
+    return posChipify(s);
   };
 
   /* zones / campaign */
