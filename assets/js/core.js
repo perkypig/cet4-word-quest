@@ -185,6 +185,16 @@
     return WORD_MAP.get(String(k).toLowerCase()) || null;
   }
   function wordMeaning(w){ return w.short || w.meaning || '—'; }
+  /* 词性前缀徽章：把 "n&vt. 滥用；恶习" 拆成徽章(n&vt) + 释义(滥用；恶习) */
+  const POS_TOKEN = '(?:a|ad|adj|adv|art|aux|conj|det|int|modal|n|num|prep|pron|rn|v|vi|vt)';
+  const POS_RE = new RegExp('^' + POS_TOKEN + '(?:&' + POS_TOKEN + ')*\\.\\s*');
+  WR.posHtml = function(text){
+    const s = String(text || '');
+    const m = s.match(POS_RE);
+    if (!m) return esc(s);
+    const pos = m[0].replace(/\s*\.?\s*$/, '').trim();
+    return '<span class="pos-chip">' + esc(pos) + '</span>' + esc(s.slice(m[0].length));
+  };
 
   /* zones / campaign */
   const zones = window.ZONES || [];
