@@ -295,7 +295,11 @@
           <span class="chip teal">${icon('flag',14)} ${WR.bossClearedCount()} / 8 BOSS</span>
         </div>
       </div>
-      <div class="zone-rail">${rail}</div>
+      <div class="zone-rail-wrap">
+        <button class="rail-arrow" type="button" data-dir="-1" title="上一组营地">${icon('chevronLeft',14)}</button>
+        <div class="zone-rail" id="zone-rail">${rail}</div>
+        <button class="rail-arrow" type="button" data-dir="1" title="下一组营地">${icon('chevronRight',14)}</button>
+      </div>
       <section class="zone-hero panel corner" style="${styleVars}">
         <div class="zone-banner">
           <div class="zone-kicker">ZONE 0${zone.id} · TIER ${zone.tier} · ${zone.en}</div>
@@ -319,6 +323,19 @@
       </section>
       <div class="section-head"><h2>关卡清单</h2><div class="sh-line"></div><span class="sh-note">CLICK TO START</span></div>
       <section class="panel stage-ledger">${ledger}</section>`;
+
+    /* 营地轨道：隐藏原生滚动条，两侧箭头按钮滚动 */
+    const railEl = WR.$('#zone-rail', view);
+    if (railEl){
+      const arrows = view.querySelectorAll('.rail-arrow');
+      arrows.forEach(b => b.addEventListener('click', () => {
+        railEl.scrollBy({ left: Number(b.dataset.dir) * railEl.clientWidth * 0.8, behavior: 'smooth' });
+      }));
+      const act = railEl.querySelector('.zone-tab.active');
+      if (act && act.offsetLeft > 8){
+        railEl.scrollTo({ left: act.offsetLeft - (railEl.clientWidth - act.clientWidth) / 2, behavior: 'auto' });
+      }
+    }
   };
 
   /* ================= CODEX ================= */
