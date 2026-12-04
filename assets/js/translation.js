@@ -148,7 +148,7 @@
     <section class="diff-box">
       <div class="tiny mono dim" style="margin-bottom:5px">YOUR VERSION · 你的译文</div>
       <div>${esc(lastText || '').replace(/\n/g, '<br>')}</div>
-      ${analysis.keysMiss.length ? `<div style="margin-top:10px;font-family:var(--font-cn);color:var(--dim);font-size:10px">缺失表达：${analysis.keysMiss.map(k => `<mark>${esc(k)}</mark>`).join(' ')}</div>` : `<div style="margin-top:10px;color:var(--teal);font-family:var(--font-cn);font-size:10px">关键表达已全部覆盖。</div>`}
+      ${analysis.keysMiss.length ? `<div style="margin-top:10px;font-family:var(--font-cn);color:var(--dim);font-size:13px">缺失表达：${analysis.keysMiss.map(k => `<mark>${esc(k)}</mark>`).join(' ')}</div>` : `<div style="margin-top:10px;color:var(--teal);font-family:var(--font-cn);font-size:13px">关键表达已全部覆盖。</div>`}
     </section>
     ${attempts.length ? `<section class="panel" style="padding:16px"><div class="row between"><h3 style="font-size:12px">历史提交</h3><span class="tag dim">${attempts.length}</span></div><div class="attempt-list">${attempts.map(s => `<div class="attempt-row"><span>${fmtDate(s.at)}</span><span>${s.score} 分</span><span style="margin-left:auto">${esc(s.grade || '')}</span></div>`).join('')}</div></section>` : ''}`;
   }

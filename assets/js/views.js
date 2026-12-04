@@ -361,10 +361,10 @@
         <div class="filter-row">
           ${[['all','全部'],['new','未学'],['learning','学习中'],['mastered','已掌握'],['due','待复习'],['fav','收藏'],['wrong','错词']].map(([k,l]) => `<button class="filter-chip ${codex.filter===k?'active':''}" data-filter="${k}">${l}</button>`).join('')}
           <span class="spacer"></span>
-          <select class="select" id="codex-tier" style="width:auto;height:30px;font-size:10px;padding:0 8px">
+          <select class="select" id="codex-tier" style="width:auto;height:30px;font-size:13px;padding:0 8px">
             <option value="all">全部难度</option><option value="1" ${codex.tier==='1'?'selected':''}>基础</option><option value="2" ${codex.tier==='2'?'selected':''}>进阶</option><option value="3" ${codex.tier==='3'?'selected':''}>挑战</option>
           </select>
-          <select class="select" id="codex-sort" style="width:auto;height:30px;font-size:10px;padding:0 8px">
+          <select class="select" id="codex-sort" style="width:auto;height:30px;font-size:13px;padding:0 8px">
             <option value="rank" ${codex.sort==='rank'?'selected':''}>按词频</option><option value="alpha" ${codex.sort==='alpha'?'selected':''}>按字母</option><option value="mastery" ${codex.sort==='mastery'?'selected':''}>按掌握度</option>
           </select>
         </div>
@@ -387,7 +387,7 @@
       listEl.innerHTML = shown.map(w => {
         const s = WR.wordState(w);
         return `<div class="word-row" data-word="${esc(w.w)}">
-          <div><div class="wr-word">${esc(w.w)}</div><div class="wr-phone">${esc(w.phone || '—')}</div></div>
+          <div><div class="wr-word">${esc(w.w)}${WR.hasLnDetail(w.w) ? '<span class="tag gold wd-ln-badge" title="有高频真题详解">真题</span>' : ''}</div><div class="wr-phone">${esc(w.phone || '—')}</div></div>
           <div class="wr-meaning">${esc(w.meaning || w.short || '')}<div class="wr-tags" style="margin-top:5px"><span class="tag ${w.tier===1?'teal':w.tier===2?'gold':'coral'}">${w.tier===1?'基础':w.tier===2?'进阶':'挑战'}</span>${s&&s.fav?`<span class="tag coral">${icon('heart',9)} 收藏</span>`:''}${s&&(s.bad||0)>0?`<span class="tag dim">错 ${s.bad}</span>`:''}</div></div>
           <div>${masteryDots(w)}<div class="tiny dim mono" style="margin-top:4px">BOX ${WR.masteryLevel(w)}/6</div></div>
           ${dueLabel(w)}
@@ -450,7 +450,7 @@
       const unlocked = !!WR.state.achievements[a.id];
       return `<div class="ach-card ${unlocked?'unlocked':'locked'}">
         <div class="ach-icon">${icon(unlocked?a.icon:'lock', 17)}</div>
-        <div class="ach-copy"><b>${esc(a.name)}</b><span>${unlocked?'已解锁':esc(a.desc)}</span><span class="mono" style="font-size:8px;color:var(--dim)">+${a.xp} XP · +${a.coins} 金币</span></div>
+        <div class="ach-copy"><b>${esc(a.name)}</b><span>${unlocked?'已解锁':esc(a.desc)}</span><span class="mono" style="font-size:11px;color:var(--dim)">+${a.xp} XP · +${a.coins} 金币</span></div>
       </div>`;
     }).join('');
     view.innerHTML = `

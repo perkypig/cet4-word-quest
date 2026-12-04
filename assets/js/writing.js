@@ -235,7 +235,7 @@
         ${templates().map(t => `<section class="panel template-card"><div class="row between"><h3>${esc(t.name)}</h3><span class="tag gold">TEMPLATE</span></div><p>${esc(t.desc)}</p>${t.structure.map(sec => `<div class="phrase-group"><h4>${esc(sec.label)}</h4><div class="template-lines">${sec.lines.map(line => `<div class="template-line">${esc(line)}</div>`).join('')}</div></div>`).join('')}</section>`).join('')}`;
     } else {
       content = `<div class="tiny dim" style="margin-bottom:12px">按功能分组的写作短语。每个功能挑 1–2 个真正会用、不会拼错的表达。</div>
-        ${phraseBank().map(g => `<section class="panel template-card"><h4 style="font-size:11px;color:var(--gold);margin-bottom:7px;font-family:var(--font-mono);letter-spacing:.08em">${esc(g.group)}</h4>${g.items.map(it => `<div class="phrase-line"><em>${esc(it.en)}</em><span>${esc(it.cn)}</span></div>`).join('')}</section>`).join('')}`;
+        ${phraseBank().map(g => `<section class="panel template-card"><h4 style="font-size:13px;color:var(--gold);margin-bottom:7px;font-family:var(--font-mono);letter-spacing:.08em">${esc(g.group)}</h4>${g.items.map(it => `<div class="phrase-line"><em>${esc(it.en)}</em><span>${esc(it.cn)}</span></div>`).join('')}</section>`).join('')}`;
     }
     view.innerHTML = `
       <div class="page-head">

@@ -72,11 +72,13 @@
       <div class="row wrap" style="gap:5px">
         <span class="tag ${w.tier===1?'teal':w.tier===2?'gold':'coral'}">${w.tier===1?'基础':w.tier===2?'进阶':'挑战'}</span>
         <span class="tag dim">词频 #${w.rank>=99999?'—':fmt(w.rank)}</span>
+        ${WR.hasLnDetail(w.w) ? '<span class="tag gold">高频真题</span>' : ''}
         <span class="tag ${box>=5?'teal':'dim'}">MASTERY ${box}/6</span>
         <span class="tag ${due==='现在到期'?'coral':'dim'}">${due}</span>
       </div>
       ${w.ex ? `<div class="wd-block"><div class="wdb-label">EXAMPLE</div><div class="wd-ex">“${esc(w.ex)}”</div>${w.exCn?`<div class="wd-ex-cn">${esc(w.exCn)}</div>`:''}<button class="btn btn-small btn-ghost" data-act="speak-ex" style="margin-top:7px">${icon('volume',13)} 朗读例句</button></div>` : ''}
       ${w.phrase ? `<div class="wd-block"><div class="wdb-label">PHRASE</div><div class="wd-phrase"><b>${esc(w.phrase)}</b><span>${esc(w.phraseCn || '')}</span></div></div>` : ''}
+      ${WR.hasLnDetail(w.w) ? '<div class="wd-block wd-ln" data-ln-section><div class="wdb-label">真题详解</div><div class="wd-ln-loading dim">加载中…</div></div>' : ''}
       <div class="wd-stats">
         <div class="wd-stat"><b>${s?s.seen||0:0}</b><span>出现次数</span></div>
         <div class="wd-stat"><b style="color:var(--teal)">${s?s.ok||0:0}</b><span>答对</span></div>
@@ -120,7 +122,32 @@
           WR.save(); WR.openWord(w.w);
           WR.toast('已重置', `${w.w} 回到未学习状态`, 'bad', 'refresh');
         }
+        if (act === 'ln-expand') {
+          const section = btn.closest('[data-ln-section]');
+          const list = section && section.querySelector('.wd-ln-list');
+          if (list) { const expanded = list.dataset.expanded === '1'; list.dataset.expanded = expanded ? '0' : '1'; list.querySelectorAll('.wd-ln-sentence').forEach((item, i) => { if (i >= 2) item.hidden = expanded; }); btn.textContent = expanded ? `展开全部 ${btn.dataset.total} 条` : '收起'; }
+        }
+        if (act === 'ln-note') { const panel = btn.nextElementSibling; if (panel) { const open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); } }
+        if (act === 'ln-speak') { const sentence = btn.dataset.en; if (sentence) WR.TTS.speak(sentence, { rate: WR.state.settings.ttsRate * 0.92 }); }
       });
+      if (WR.hasLnDetail(w.w)) {
+        const targetSection = root.querySelector('[data-ln-section]');
+        WR.loadLnDetail(w.w, data => {
+        const section = targetSection;
+        if (!section || !section.isConnected || !root.classList.contains('open')) return;
+        if (!data || !Array.isArray(data.sents) || !data.sents.length) { section.remove(); return; }
+        const sentences = data.sents.map(item => {
+          const en = String(item.en || '');
+          const escaped = esc(en);
+          const re = new RegExp(esc(w.w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\w*', 'gi');
+          const highlighted = escaped.replace(re, match => `<mark class="wd-ln-hit">${match}</mark>`);
+          const notes = [item.sense, item.pos, item.note].filter(Boolean).map(esc).join(' · ');
+          return `<article class="wd-ln-sentence"><div class="wd-ln-meta"><span>${esc(item.src || '')}</span>${item.cefr ? `<span class="tag teal">${esc(item.cefr)}</span>` : ''}</div><div class="wd-ln-en">${highlighted}</div><div class="wd-ln-zh dim">${esc(item.zh || '')}</div>${notes ? `<button type="button" class="btn btn-small btn-ghost wd-ln-note-btn" data-act="ln-note" aria-expanded="false">本句详解</button><div class="wd-ln-note dim" hidden>${notes}</div>` : ''}<button type="button" class="btn btn-small btn-ghost" data-act="ln-speak" data-en="${esc(en)}">${icon('volume',13)} 朗读</button></article>`;
+        }).join('');
+        section.innerHTML = `${data.gloss && data.gloss !== (w.meaning || w.short || '') ? `<div class="wd-ln-gloss"><b>详解</b><span>${esc(data.pos || '')}${data.pos && data.gloss ? ' ' : ''}${esc(data.gloss)}</span></div>` : ''}<div class="wd-ln-title">真题例句 · ${data.sents.length} 条</div><div class="wd-ln-list" data-expanded="0">${sentences}</div>${data.sents.length > 2 ? `<button type="button" class="btn btn-small wd-ln-expand" data-act="ln-expand" data-total="${data.sents.length}">展开全部 ${data.sents.length} 条</button>` : ''}`;
+        section.querySelectorAll('.wd-ln-sentence').forEach((item, i) => { if (i >= 2) item.hidden = true; });
+        });
+      }
     }});
   };
 
@@ -134,7 +161,7 @@
         const can = p.coins >= item.price;
         return `<div class="shop-row" style="padding:11px;margin-bottom:8px">
           <div class="si" style="width:34px;height:34px">${icon(item.icon,17)}</div>
-          <div class="grow"><b style="font-size:12px">${item.name} <span class="mono tiny dim">×${have}</span></b><span style="font-size:9px">${item.desc}</span></div>
+          <div class="grow"><b style="font-size:12px">${item.name} <span class="mono tiny dim">×${have}</span></b><span style="font-size:12px">${item.desc}</span></div>
           <button class="btn btn-small ${can?'btn-primary':''}" data-buy="${id}" ${can?'':'disabled'}>${icon('coin',12)} ${item.price}</button>
         </div>`;
       }).join('')}

@@ -149,6 +149,25 @@
   WR.WORD_TOTAL = WORDS.length;
   WR.PLAYABLE_TOTAL = PLAYABLE.length;
 
+  const LN_DETAIL_WORDS = Array.isArray(window.LN_DETAIL_WORDS) ? new Set(window.LN_DETAIL_WORDS.map(w => String(w).toLowerCase())) : null;
+  const LN_DETAIL_INFLIGHT = new Map();
+  WR.hasLnDetail = word => !!(LN_DETAIL_WORDS && LN_DETAIL_WORDS.has(String(word || '').toLowerCase()));
+  WR.loadLnDetail = function(word, cb){
+    const slug = String(word || '').toLowerCase();
+    const done = typeof cb === 'function' ? cb : function(){};
+    if (!LN_DETAIL_WORDS || !LN_DETAIL_WORDS.has(slug)) { done(null); return; }
+    window.LN_DETAIL = window.LN_DETAIL || {};
+    if (window.LN_DETAIL[slug]) { done(window.LN_DETAIL[slug]); return; }
+    const waiting = LN_DETAIL_INFLIGHT.get(slug);
+    if (waiting) { waiting.push(done); return; }
+    LN_DETAIL_INFLIGHT.set(slug, [done]);
+    const script = document.createElement('script');
+    script.src = `assets/data/cet4-detail/${encodeURIComponent(slug)}.js`;
+    script.onload = () => { const data = window.LN_DETAIL && window.LN_DETAIL[slug] || null; const queue = LN_DETAIL_INFLIGHT.get(slug) || []; LN_DETAIL_INFLIGHT.delete(slug); queue.forEach(fn => fn(data)); };
+    script.onerror = () => { const queue = LN_DETAIL_INFLIGHT.get(slug) || []; LN_DETAIL_INFLIGHT.delete(slug); queue.forEach(fn => fn(null)); };
+    document.head.appendChild(script);
+  };
+
   function wordByKey(k){
     if (!k) return null;
     return WORD_MAP.get(String(k).toLowerCase()) || null;
