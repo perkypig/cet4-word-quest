@@ -1,9 +1,9 @@
-const CACHE_NAME = 'word-realm-v3';
+const CACHE_NAME = 'word-realm-v4';
 const APP_FILES = [
   './', './index.html', './manifest.webmanifest',
   './assets/favicon.svg', './assets/share-card.svg',
   './assets/css/base.css', './assets/css/views.css', './assets/css/battle.css',
-  './assets/js/words.js', './assets/data/ielts-words.js', './assets/data/cet4-detail/index.js', './assets/js/content.js', './assets/js/audio.js',
+  './assets/js/words.js', './assets/data/ielts-words.js', './assets/data/ielts-detail.js', './assets/data/cet4-detail/index.js', './assets/js/content.js', './assets/js/audio.js',
   './assets/js/sprites.js', './assets/js/core.js', './assets/js/views.js',
   './assets/js/battle.js', './assets/js/writing.js', './assets/js/translation.js',
   './assets/js/app.js'

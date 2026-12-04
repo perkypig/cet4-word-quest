@@ -57,6 +57,10 @@
     const box = s ? (s.box || 0) : 0;
     const fav = !!(s && s.fav);
     const due = !s || !s.seen ? '未学习' : (s.due <= Date.now() ? '现在到期' : `${Math.max(1, Math.ceil((s.due-Date.now())/86400000))} 天后`);
+    const isIelts = WR.examId === 'ielts';
+    const hasLn = WR.hasLnDetail(w.w);
+    const ielts = isIelts ? WR.ieltsDetail(w.w) : null;
+    const hasIelts = !!ielts;
     const body = `
       <div class="word-detail-hero">
         <div class="grow">
@@ -76,9 +80,7 @@
         <span class="tag ${box>=5?'teal':'dim'}">MASTERY ${box}/6</span>
         <span class="tag ${due==='现在到期'?'coral':'dim'}">${due}</span>
       </div>
-      ${w.ex ? `<div class="wd-block"><div class="wdb-label">EXAMPLE</div><div class="wd-ex">“${esc(w.ex)}”</div>${w.exCn?`<div class="wd-ex-cn">${esc(w.exCn)}</div>`:''}<button class="btn btn-small btn-ghost" data-act="speak-ex" style="margin-top:7px">${icon('volume',13)} 朗读例句</button></div>` : ''}
-      ${w.phrase ? `<div class="wd-block"><div class="wdb-label">PHRASE</div><div class="wd-phrase"><b>${esc(w.phrase)}</b><span>${esc(w.phraseCn || '')}</span></div></div>` : ''}
-      ${WR.hasLnDetail(w.w) ? '<div class="wd-block wd-ln" data-ln-section><div class="wdb-label">真题详解</div><div class="wd-ln-loading dim">加载中…</div></div>' : ''}
+      ${(hasLn || hasIelts) ? `<div class="tabs wd-tabs" role="tablist"><button class="tab active" type="button" data-act="wd-tab" data-tab="detail">详情</button><button class="tab" type="button" data-act="wd-tab" data-tab="${hasLn?'sents':'examples'}">${hasLn?'真题':'例句'}</button></div><div class="wd-tab-panel" data-panel="detail">${hasLn?'<div data-ln-detail><div class="wd-ln-loading dim">加载中…</div></div>':renderIeltsDetail(ielts)}</div><div class="wd-tab-panel" data-panel="${hasLn?'sents':'examples'}" hidden>${hasLn?'<div data-ln-sents><div class="wd-ln-loading dim">加载中…</div></div>':renderIeltsExamples(w)}</div>` : `<div class="wd-block wd-ln-gloss"><b>${esc(w.phone || '词义')}</b><span>${esc(w.meaning || w.short || '')}</span></div>`}
       <div class="wd-stats">
         <div class="wd-stat"><b>${s?s.seen||0:0}</b><span>出现次数</span></div>
         <div class="wd-stat"><b style="color:var(--teal)">${s?s.ok||0:0}</b><span>答对</span></div>
@@ -98,6 +100,7 @@
         const btn = e.target.closest('[data-act]');
         if (!btn) return;
         const act = btn.dataset.act;
+        if (act === 'wd-tab') { const name = btn.dataset.tab; boxEl.querySelectorAll('[data-act="wd-tab"]').forEach(tab => tab.classList.toggle('active', tab === btn)); boxEl.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== name; }); }
         if (act === 'speak') WR.TTS.speak(w.w, { rate: WR.state.settings.ttsRate });
         if (act === 'speak-ex') WR.TTS.speak(w.ex, { rate: WR.state.settings.ttsRate * 0.92 });
         if (act === 'fav'){
@@ -123,33 +126,59 @@
           WR.toast('已重置', `${w.w} 回到未学习状态`, 'bad', 'refresh');
         }
         if (act === 'ln-expand') {
-          const section = btn.closest('[data-ln-section]');
+          const section = btn.closest('[data-ln-sents]');
           const list = section && section.querySelector('.wd-ln-list');
           if (list) { const expanded = list.dataset.expanded === '1'; list.dataset.expanded = expanded ? '0' : '1'; list.querySelectorAll('.wd-ln-sentence').forEach((item, i) => { if (i >= 2) item.hidden = expanded; }); btn.textContent = expanded ? `展开全部 ${btn.dataset.total} 条` : '收起'; }
         }
-        if (act === 'ln-note') { const panel = btn.nextElementSibling; if (panel) { const open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); } }
+        if (act === 'ln-note') { const panel = btn.closest('.wd-ln-actions')?.nextElementSibling; if (panel) { const open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? '收起详解' : '本句详解'; } }
         if (act === 'ln-speak') { const sentence = btn.dataset.en; if (sentence) WR.TTS.speak(sentence, { rate: WR.state.settings.ttsRate * 0.92 }); }
       });
-      if (WR.hasLnDetail(w.w)) {
-        const targetSection = root.querySelector('[data-ln-section]');
+      if (hasLn) {
         WR.loadLnDetail(w.w, data => {
-        const section = targetSection;
-        if (!section || !section.isConnected || !root.classList.contains('open')) return;
-        if (!data || !Array.isArray(data.sents) || !data.sents.length) { section.remove(); return; }
+        if (!root.isConnected || !root.classList.contains('open')) return;
+        const detailTarget = root.querySelector('[data-ln-detail]'), sentTarget = root.querySelector('[data-ln-sents]');
+        if (!data) { if(detailTarget) detailTarget.innerHTML='<div class="wd-empty">完整详解数据抓取中，稍后再来</div>'; if(sentTarget) sentTarget.innerHTML='<div class="wd-empty">暂无真题例句</div>'; return; }
+        if(detailTarget) detailTarget.innerHTML = renderCETDetail(data, w);
+        if (!sentTarget) return;
+        if (!Array.isArray(data.sents) || !data.sents.length) { sentTarget.innerHTML='<div class="wd-empty">暂无真题例句</div>'; return; }
         const sentences = data.sents.map(item => {
           const en = String(item.en || '');
           const escaped = esc(en);
           const re = new RegExp(esc(w.w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\w*', 'gi');
           const highlighted = escaped.replace(re, match => `<mark class="wd-ln-hit">${match}</mark>`);
-          const notes = [item.sense, item.pos, item.note].filter(Boolean).map(esc).join(' · ');
-          return `<article class="wd-ln-sentence"><div class="wd-ln-meta"><span>${esc(item.src || '')}</span>${item.cefr ? `<span class="tag teal">${esc(item.cefr)}</span>` : ''}</div><div class="wd-ln-en">${highlighted}</div><div class="wd-ln-zh dim">${esc(item.zh || '')}</div>${notes ? `<button type="button" class="btn btn-small btn-ghost wd-ln-note-btn" data-act="ln-note" aria-expanded="false">本句详解</button><div class="wd-ln-note dim" hidden>${notes}</div>` : ''}<button type="button" class="btn btn-small btn-ghost" data-act="ln-speak" data-en="${esc(en)}">${icon('volume',13)} 朗读</button></article>`;
+          return `<article class="wd-ln-sentence"><div class="wd-ln-meta"><span>${esc(item.src || '')}</span>${item.cefr ? `<span class="tag teal">${esc(item.cefr)}</span>` : ''}</div><div class="wd-ln-en">${highlighted}</div><div class="wd-ln-zh dim">${esc(item.zh || '')}</div><div class="wd-ln-actions">${item.note || item.sense || item.pos ? `<button type="button" class="btn btn-small btn-ghost wd-ln-note-btn" data-act="ln-note" aria-expanded="false">本句详解</button>` : ''}<button type="button" class="btn btn-small btn-ghost" data-act="ln-speak" data-en="${esc(en)}">${icon('volume',13)} 朗读</button></div>${item.note || item.sense || item.pos ? `<div class="wd-ln-analysis" hidden><div class="wd-ln-analysis-head"><span class="wd-ln-analysis-label">本句释义</span><span class="wd-ln-analysis-zh">${esc(item.sense||'')}</span><span class="wd-ln-analysis-pos">${esc(item.pos||'')}</span></div>${item.note?`<p class="wd-ln-analysis-text">${esc(item.note)}</p>`:''}</div>`:''}</article>`;
         }).join('');
-        section.innerHTML = `${data.gloss && data.gloss !== (w.meaning || w.short || '') ? `<div class="wd-ln-gloss"><b>详解</b><span>${esc(data.pos || '')}${data.pos && data.gloss ? ' ' : ''}${esc(data.gloss)}</span></div>` : ''}<div class="wd-ln-title">真题例句 · ${data.sents.length} 条</div><div class="wd-ln-list" data-expanded="0">${sentences}</div>${data.sents.length > 2 ? `<button type="button" class="btn btn-small wd-ln-expand" data-act="ln-expand" data-total="${data.sents.length}">展开全部 ${data.sents.length} 条</button>` : ''}`;
-        section.querySelectorAll('.wd-ln-sentence').forEach((item, i) => { if (i >= 2) item.hidden = true; });
+        sentTarget.innerHTML = `<div class="wd-ln-title">真题例句 · ${data.sents.length} 条</div><div class="wd-ln-list" data-expanded="0">${sentences}</div>${data.sents.length > 2 ? `<button type="button" class="btn btn-small wd-ln-expand" data-act="ln-expand" data-total="${data.sents.length}">展开全部 ${data.sents.length} 条</button>` : ''}`;
+        sentTarget.querySelectorAll('.wd-ln-sentence').forEach((item, i) => { if (i >= 2) item.hidden = true; });
         });
       }
     }});
   };
+
+  function escHtml(value){ return esc(value == null ? '' : String(value)); }
+  function block(title, content){ return content ? `<section class="wd-block"><div class="wd-ln-title">${title}</div>${content}</section>` : ''; }
+  function renderCETDetail(data, w){
+    const d=data.dict; if(!d) return `<div class="wd-ln-gloss"><b>${escHtml(data.pos)}</b><span>${escHtml(data.gloss)}</span></div><div class="wd-empty">完整详解数据抓取中，稍后再来</div>`;
+    let out=`<div class="wd-meta">${d.cefr?`<span class="chip wd-meta-cefr">${escHtml(d.cefr)}</span>`:''}${d.freq!=null?`<span class="wd-meta-freq">热度 ${escHtml(d.freq)}</span>`:''}${d.ipa_syll?`<span class="wd-meta-ipa">${escHtml(d.ipa_syll)}</span>`:''}</div>`;
+    out+=block('词义',(d.senses||[]).map(x=>`<article class="wd-def"><div class="wd-def-head"><span class="wd-def-no">${escHtml(x.no)}</span><span class="wd-def-zh">${escHtml(x.zh)}</span><span class="wd-def-pos">${escHtml(x.pos)}</span>${x.cefr?`<span class="chip wd-def-cefr">${escHtml(x.cefr)}</span>`:''}<span class="wd-def-per">${escHtml(x.per)}</span></div>${x.en?`<div class="wd-def-en">${escHtml(x.en)}</div>`:''}${x.anal?`<div class="wd-def-anal">${escHtml(x.anal)}</div>`:''}</article>`).join(''));
+    out+=block('发音',(d.sylls||[]).length?`<table class="wd-pron"><thead><tr><th>音节</th><th>发音</th><th>记忆</th></tr></thead><tbody>${d.sylls.map(x=>`<tr><td>${escHtml(x.s)}</td><td>${escHtml(x.ipa)}</td><td>${escHtml(x.hint)}</td></tr>`).join('')}</tbody></table>`:'');
+    out+=block('派生词',(d.derived||[]).map(x=>`<div class="wd-form"><div class="wd-form-head"><b>${escHtml(x.w)}</b><span class="wd-form-zh">${escHtml(x.zh)}</span></div>${listHtml(x.a)}</div>`).join(''));
+    out+=block('常用短语',(d.phrases||[]).map(x=>`<div class="wd-phrase"><b>${escHtml(x.p||x.g)}</b><span>${escHtml(x.zh)}</span>${listHtml(x.a)}</div>`).join(''));
+    out+=block('同反义词',(d.synant||[]).map(x=>`<div class="wd-synant ${x.t==='反'?'is-ant':''}"><span class="wd-synant-type ${x.t==='反'?'ant':''}">${escHtml(x.t)}</span><b>${escHtml(x.w)}</b><span>${escHtml(x.d)}</span></div>`).join(''));
+    out+=block('跨考试',d.stats?`<div class="wd-stats">${Object.entries(d.stats).map(([k,v])=>`<div class="wd-stats-item"><span>${escHtml(k)}</span><b>${escHtml(v)}</b></div>`).join('')}</div>`:'');
+    if(w.ex) out+=block('例句',`<div class="wd-ln-en">“${escHtml(w.ex)}”</div>${w.exCn?`<div class="wd-ln-zh dim">${escHtml(w.exCn)}</div>`:''}<div class="wd-ln-actions"><button type="button" class="btn btn-small btn-ghost" data-act="speak-ex">${icon('volume',13)} 朗读例句</button></div>`);
+    if(w.phrase) out+=block('常用搭配',`<div class="wd-phrase"><b>${escHtml(w.phrase)}</b><span>${escHtml(w.phraseCn || '')}</span></div>`); return out||'<div class="wd-empty">暂无详细数据</div>';
+  }
+  function listHtml(items){return items&&items.length?`<ul class="wd-form-a">${items.map(x=>`<li>${escHtml(x)}</li>`).join('')}</ul>`:'';}
+  function renderIeltsDetail(d){let out='';
+    out+=block('英文释义',(d.en||[]).map(x=>`<div class="wd-def-en-row"><span class="chip wd-pos-chip">${escHtml(x.pos)}</span><span class="wd-def-en">${escHtml(x.t)}</span></div>`).join(''));
+    if(d.memo) out+=block('记忆法',`<div class="wd-ln-analysis wd-analysis"><div class="wd-ln-analysis-head"><span class="wd-ln-analysis-label">记忆法</span></div><p class="wd-ln-analysis-text">${escHtml(d.memo)}</p></div>`);
+    out+=block('同义词',(d.syn||[]).map(x=>`<div class="wd-syn"><span class="wd-pos-chip">${escHtml(x.pos)}</span><b>${escHtml(x.w)}</b><span>${escHtml(x.cn)}</span></div>`).join(''));
+    if(d.ant) out+=block('反义词',`<div class="wd-ant-row"><span class="wd-synant-type ant">反</span><b>${escHtml(d.ant)}</b></div>`);
+    out+=block('同根词',(d.rel||[]).map(x=>`<div class="wd-rel"><span class="wd-pos-chip">${escHtml(x.pos)}</span><b>${escHtml(x.w)}</b><span>${escHtml(x.cn)}</span></div>`).join(''));
+    out+=block('常用搭配',(d.phrs||[]).map(x=>`<div class="wd-phrase"><b>${escHtml(x.p)}</b><span>${escHtml(x.zh)}</span></div>`).join('')); return out||'<div class="wd-empty">暂无详细数据</div>';
+  }
+  function renderIeltsExamples(w){const out=`${w.ex?block('例句',`<div class="wd-ln-en">${escHtml(w.ex)}</div>${w.exCn?`<div class="wd-ln-zh">${escHtml(w.exCn)}</div>`:''}`):''}${w.phrase?block('常用搭配',`<div class="wd-phrase"><b>${escHtml(w.phrase)}</b><span>${escHtml(w.phraseCn)}</span></div>`):''}`;return out||'<div class="wd-empty">暂无例句数据</div>';}
 
   /* ---------------- shop ---------------- */
   function shopBody(){

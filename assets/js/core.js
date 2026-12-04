@@ -176,6 +176,9 @@
     script.onerror = () => { const queue = LN_DETAIL_INFLIGHT.get(slug) || []; LN_DETAIL_INFLIGHT.delete(slug); queue.forEach(fn => fn(null)); };
     document.head.appendChild(script);
   };
+  // ── 雅思词条详情(kajweb 数据)
+  WR.ieltsDetail = word => (window.IELTS_DETAIL || {})[word] || null;
+  WR.hasIeltsDetail = word => !!(window.IELTS_DETAIL || {})[word];
 
   function wordByKey(k){
     if (!k) return null;
