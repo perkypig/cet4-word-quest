@@ -279,9 +279,9 @@ h1.page-title{font-size:clamp(26px,3vw,38px);line-height:1.14;letter-spacing:.01
 .tag.coral{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.24);color:var(--coral)}
 .tag.violet{background:rgba(167,139,250,.09);border-color:rgba(167,139,250,.24);color:var(--violet)}
 .tag.dim{background:rgba(143,163,196,.06);border-color:rgba(143,163,196,.17);color:var(--muted)}
-/* 词性前缀徽章：n&vt. 滥用 → [n&vt] 滥用 */
+/* 词性前缀徽章：n&vt. 滥用 → [n] [vt] 滥用（一个词性一枚徽章） */
 .pos-chip{
-  display:inline-flex;align-items:center;padding:1px 6px;margin-right:6px;border-radius:3px;
+  display:inline-flex;align-items:center;padding:1px 6px;margin-right:4px;border-radius:3px;
   font-family:var(--font-mono);font-size:11px;letter-spacing:.05em;vertical-align:1px;
   background:rgba(143,163,196,.07);border:1px solid rgba(143,163,196,.22);color:var(--muted);
 }
