@@ -163,11 +163,20 @@
     out+=block('词义',(d.senses||[]).map(x=>`<article class="wd-def"><div class="wd-def-head"><span class="wd-def-no">${escHtml(x.no)}</span><span class="wd-def-zh">${escHtml(x.zh)}</span><span class="wd-def-pos">${escHtml(x.pos)}</span>${x.cefr?`<span class="chip wd-def-cefr">${escHtml(x.cefr)}</span>`:''}<span class="wd-def-per">${escHtml(x.per)}</span></div>${x.en?`<div class="wd-def-en">${escHtml(x.en)}</div>`:''}${x.anal?`<div class="wd-def-anal">${escHtml(x.anal)}</div>`:''}</article>`).join(''));
     out+=block('发音',(d.sylls||[]).length?`<table class="wd-pron"><thead><tr><th>音节</th><th>发音</th><th>记忆</th></tr></thead><tbody>${d.sylls.map(x=>`<tr><td>${escHtml(x.s)}</td><td>${escHtml(x.ipa)}</td><td>${escHtml(x.hint)}</td></tr>`).join('')}</tbody></table>`:'');
     out+=block('派生词',(d.derived||[]).map(x=>`<div class="wd-form"><div class="wd-form-head"><b>${escHtml(x.w)}</b><span class="wd-form-zh">${escHtml(x.zh)}</span></div>${listHtml(x.a)}</div>`).join(''));
-    out+=block('常用短语',(d.phrases||[]).map(x=>`<div class="wd-phrase"><b>${escHtml(x.p||x.g)}</b><span>${escHtml(x.zh)}</span>${listHtml(x.a)}</div>`).join(''));
+    out+=block('常用短语',(d.phrases||[]).length?(function(){
+      const groups = new Map();
+      for (const x of d.phrases){ const g=(x.g||'').trim(); const cat=g.split(' ')[0]||'常用'; if(!groups.has(cat)) groups.set(cat, []); groups.get(cat).push(x); }
+      let h='';
+      for (const [cat, items] of groups){
+        h+=`<div class="wd-phr-cat">${escHtml(cat)}</div>`;
+        for (const x of items) h+=`<div class="wd-form"><div class="wd-form-head"><b>${escHtml(x.p||x.g)}</b><span class="wd-form-zh">${escHtml(x.zh)}</span></div>${listHtml(x.a)}</div>`;
+      }
+      return h;
+    })():'');
     out+=block('同反义词',(d.synant||[]).map(x=>`<div class="wd-synant ${x.t==='反'?'is-ant':''}"><span class="wd-synant-type ${x.t==='反'?'ant':''}">${escHtml(x.t)}</span><b>${escHtml(x.w)}</b><span>${escHtml(x.d)}</span></div>`).join(''));
     out+=block('跨考试',d.stats?`<div class="wd-stats">${Object.entries(d.stats).map(([k,v])=>`<div class="wd-stats-item"><span>${escHtml(k)}</span><b>${escHtml(v)}</b></div>`).join('')}</div>`:'');
     if(w.ex) out+=block('例句',`<div class="wd-ln-en">“${escHtml(w.ex)}”</div>${w.exCn?`<div class="wd-ln-zh dim">${escHtml(w.exCn)}</div>`:''}<div class="wd-ln-actions"><button type="button" class="btn btn-small btn-ghost" data-act="speak-ex">${icon('volume',13)} 朗读例句</button></div>`);
-    if(w.phrase) out+=block('常用搭配',`<div class="wd-phrase"><b>${escHtml(w.phrase)}</b><span>${escHtml(w.phraseCn || '')}</span></div>`); return out||'<div class="wd-empty">暂无详细数据</div>';
+    if(w.phrase) out+=block('常用搭配',`<div class="wd-form"><div class="wd-form-head"><b>${escHtml(w.phrase)}</b><span class="wd-form-zh">${escHtml(w.phraseCn || '')}</span></div></div>`); return out||'<div class="wd-empty">暂无详细数据</div>';
   }
   function listHtml(items){return items&&items.length?`<ul class="wd-form-a">${items.map(x=>`<li>${escHtml(x)}</li>`).join('')}</ul>`:'';}
   function renderIeltsDetail(d){let out='';
@@ -176,9 +185,9 @@
     out+=block('同义词',(d.syn||[]).map(x=>`<div class="wd-syn"><span class="wd-pos-chip">${escHtml(x.pos)}</span><b>${escHtml(x.w)}</b><span>${escHtml(x.cn)}</span></div>`).join(''));
     if(d.ant) out+=block('反义词',`<div class="wd-ant-row"><span class="wd-synant-type ant">反</span><b>${escHtml(d.ant)}</b></div>`);
     out+=block('同根词',(d.rel||[]).map(x=>`<div class="wd-rel"><span class="wd-pos-chip">${escHtml(x.pos)}</span><b>${escHtml(x.w)}</b><span>${escHtml(x.cn)}</span></div>`).join(''));
-    out+=block('常用搭配',(d.phrs||[]).map(x=>`<div class="wd-phrase"><b>${escHtml(x.p)}</b><span>${escHtml(x.zh)}</span></div>`).join('')); return out||'<div class="wd-empty">暂无详细数据</div>';
+    out+=block('常用搭配',(d.phrs||[]).map(x=>`<div class="wd-form"><div class="wd-form-head"><b>${escHtml(x.p)}</b><span class="wd-form-zh">${escHtml(x.zh)}</span></div></div>`).join('')); return out||'<div class="wd-empty">暂无详细数据</div>';
   }
-  function renderIeltsExamples(w){const out=`${w.ex?block('例句',`<div class="wd-ln-en">${escHtml(w.ex)}</div>${w.exCn?`<div class="wd-ln-zh">${escHtml(w.exCn)}</div>`:''}`):''}${w.phrase?block('常用搭配',`<div class="wd-phrase"><b>${escHtml(w.phrase)}</b><span>${escHtml(w.phraseCn)}</span></div>`):''}`;return out||'<div class="wd-empty">暂无例句数据</div>';}
+  function renderIeltsExamples(w){const out=`${w.ex?block('例句',`<div class="wd-ln-en">${escHtml(w.ex)}</div>${w.exCn?`<div class="wd-ln-zh">${escHtml(w.exCn)}</div>`:''}`):''}${w.phrase?block('常用搭配',`<div class="wd-form"><div class="wd-form-head"><b>${escHtml(w.phrase)}</b><span class="wd-form-zh">${escHtml(w.phraseCn)}</span></div></div>`):''}`;return out||'<div class="wd-empty">暂无例句数据</div>';}
 
   /* ---------------- shop ---------------- */
   function shopBody(){
