@@ -356,6 +356,7 @@
 
   /* ================= ROUTER VIEW ================= */
   WR.views.translation = function(view, route){
+    if (WR.examId !== 'cet4') { view.innerHTML = `<section class="panel exam-placeholder">${icon('translate',30)}<h2>写作/翻译练习</h2><p>雅思版写作与翻译练习即将上线，敬请期待</p></section>`; return; }
     const drill = drills().find(d => d.id === route.param);
     if (route.param && drill) renderDrill(view, drill);
     else renderList(view);

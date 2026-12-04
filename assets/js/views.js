@@ -104,6 +104,12 @@
     const quote = (window.QUOTES || ['开始今天的远征。'])[Math.abs(dayKey().split('-').join('') * 1) % (window.QUOTES || ['开始今天的远征。']).length];
     const dueColor = due > 0 ? '#ff6b6b' : '#4ee1c1';
     const duePct = due > 0 ? Math.min(1, due / 20) : 1;
+    const examPills = Object.keys(WR.EXAMS).map(id => {
+      const exam = WR.EXAMS[id];
+      const wordsArr = window[exam.wordsVar] || [];
+      const count = wordsArr.reduce((n, r) => n + (r[10] ? 1 : 0), 0);
+      return `<button class="exam-pill ${WR.examId === id ? 'active' : ''}" data-exam="${esc(id)}" ${WR.examId === id ? 'aria-current="true"' : ''}><b>${esc(exam.label)}</b><span>${fmt(count)} 词</span></button>`;
+    }).join('');
     const heroCta = allClear
       ? `<a class="btn btn-primary btn-large" href="#/battle/quick-speed">${icon('sword',16)} 全境已通关 · 自由战斗</a>`
       : `<a class="btn btn-primary btn-large" href="#/battle/${next.id}">${icon('sword',16)} 继续远征 · ${esc(z.name)} ${next.no}</a>`;
@@ -115,11 +121,12 @@
       <section class="hero panel corner">
         <div class="hero-copy">
           <div class="eyebrow">DAILY QUEST · ${dayKey()} · ${greeting()}，${esc(p.name || '旅人')}</div>
-          <h1 class="hero-title">把四级单词<br><em>打成一场 RPG</em></h1>
-          <p class="hero-desc">${esc(quote)}<br>主线闯关 + 遗忘曲线复习 + 写作与翻译训练，全部离线可玩。</p>
+          <h1 class="hero-title">把 ${esc(WR.exam.label)} 词汇<br><em>打成一场 RPG</em></h1>
+          <p class="hero-desc">${esc(quote)}<br>${esc(WR.exam.label)}词汇闯关 + 遗忘曲线复习${WR.examId === 'cet4' ? ' + 写作与翻译训练' : ''}，全部离线可玩。</p>
+          <div class="exam-switcher" aria-label="选择考试">${examPills}</div>
           <div class="hero-actions">${heroCta}${heroSecondary}</div>
           <div class="hero-meta">
-            <div class="hm"><b>${fmt(WR.WORD_TOTAL)}</b><span>CET-4 词库</span></div>
+            <div class="hm"><b>${fmt(WR.WORD_TOTAL)}</b><span>${esc(WR.exam.label)} 词库</span></div>
             <div class="hm"><b>${fmt(mastered)}</b><span>已掌握</span></div>
             <div class="hm"><b>${p.streak}</b><span>连续天数</span></div>
             <div class="hm"><b>${accuracyText()}</b><span>累计正确率</span></div>
@@ -212,6 +219,18 @@
           </section>
         </aside>
       </div>`;
+    view.querySelectorAll('[data-exam]').forEach(button => button.addEventListener('click', () => {
+      const id = button.dataset.exam;
+      if (id === WR.examId) return;
+      const key = 'wordrealm.save.v1.' + id;
+      let hasProgress = false;
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
+        hasProgress = !!(saved && saved.progress && Object.keys(saved.progress).length);
+      } catch(e){}
+      if (hasProgress && !confirm('切换到 ' + WR.EXAMS[id].label + '？各考试进度分开保存，确认后开始新进度')) return;
+      WR.switchExam(id);
+    }));
   };
 
   /* ================= MAP ================= */
@@ -349,7 +368,7 @@
         <div>
           <div class="eyebrow">LEXICON · ${fmt(WR.WORD_TOTAL)} WORDS</div>
           <h1 class="page-title">词库图鉴</h1>
-          <p class="page-desc">全部 CET-4 词条，包含音标、释义、例句和短语。点开任意单词可以朗读、收藏、标记掌握或重置记忆。</p>
+          <p class="page-desc">全部 ${esc(WR.exam.label)} 词条，包含音标、释义、例句和短语。点开任意单词可以朗读、收藏、标记掌握或重置记忆。</p>
         </div>
         <div class="head-actions">
           <span class="chip teal">${icon('bookOpen',14)} 已学 ${fmt(WR.learnedCount())}</span>
@@ -558,7 +577,7 @@
           <section class="panel setting-panel">
             <h3>数据与版权</h3>
             <div class="credit-list">
-              <div><b>CET-4 词库</b><br>来自 GitHub 开源项目 <a href="https://github.com/kajweb/dict" target="_blank" rel="noopener">kajweb/dict</a> 的四级词表（CET4_1 / CET4luan_2 / CET4_3）。词条含音标、释义、例句与短语，合并去重后共 ${fmt(WR.WORD_TOTAL)} 个。</div>
+              <div><b>${esc(WR.exam.label)} 词库</b><br>${WR.examId === 'cet4' ? '来自 GitHub 开源项目 <a href="https://github.com/kajweb/dict" target="_blank" rel="noopener">kajweb/dict</a> 的四级词表（CET4_1 / CET4luan_2 / CET4_3）。' : '雅思考试词汇。'}词条含音标、释义、例句与短语，共 ${fmt(WR.WORD_TOTAL)} 个。</div>
               <div><b>词频排序</b><br>参考 GitHub <a href="https://github.com/first20hours/google-10000-english" target="_blank" rel="noopener">first20hours/google-10000-english</a>，用于主线难度递进与基础词过滤。</div>
               <div><b>写作与翻译题库</b><br>为本项目原创编写，样文与参考译文仅用于学习参考，不代表官方评分。</div>
               <div><b>字体与图标</b><br>使用系统字体；图标与像素词灵均为本项目内联绘制，无外部图片依赖。</div>
@@ -575,7 +594,7 @@
           <section class="panel setting-panel">
             <h3>关于</h3>
             <div class="sp-desc" style="margin-bottom:8px">词境远征 WORD REALM · v1.0</div>
-            <div class="tiny dim" style="line-height:1.8">一个把 CET-4 词汇、间隔复习、写作训练和翻译练习装进 RPG 框架的离线学习应用。没有服务器、没有广告、没有账号。你的进度只属于你。</div>
+            <div class="tiny dim" style="line-height:1.8">一个把 ${esc(WR.exam.label)} 词汇${WR.examId === 'cet4' ? '、间隔复习、写作训练和翻译练习' : '与间隔复习'}装进 RPG 框架的离线学习应用。没有服务器、没有广告、没有账号。你的进度只属于你。</div>
             <div class="divider"></div>
             <div class="row between"><span class="tiny dim">存档版本</span><span class="mono tiny">${WR.state.v}.0 / ${WR.WORD_TOTAL} words</span></div>
             <div class="row between" style="margin-top:6px"><span class="tiny dim">最后保存</span><span class="mono tiny">${WR.state.updatedAt ? fmtDate(WR.state.updatedAt) : '尚未保存'}</span></div>

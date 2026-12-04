@@ -8,6 +8,15 @@
   const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
   const DAY = 86400000;
   const MIN = 60000;
+  const EXAMS = {
+    cet4: { id:'cet4', label:'CET-4', wordsVar:'CET4_WORDS' },
+    ielts: { id:'ielts', label:'雅思', wordsVar:'IELTS_WORDS' }
+  };
+  const examId = (function(){ try { const v = localStorage.getItem('wordrealm.exam.v1'); return EXAMS[v] ? v : 'cet4'; } catch(e){ return 'cet4'; } })();
+  WR.EXAMS = EXAMS;
+  WR.examId = examId;
+  WR.exam = EXAMS[examId];
+  WR.switchExam = function(id){ if (!EXAMS[id]) return; try { localStorage.setItem('wordrealm.exam.v1', id); } catch(e){} location.reload(); };
 
   /* ---------------- utils ---------------- */
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -136,7 +145,7 @@
   };
 
   /* ---------------- word data ---------------- */
-  const WORDS = (window.CET4_WORDS || []).map((r, i) => ({
+  const WORDS = (window[EXAMS[examId].wordsVar] || []).map((r, i) => ({
     id: i, w: r[0], phone: r[1], meaning: r[2], short: r[3] || r[2],
     ex: r[4], exCn: r[5], phrase: r[6], phraseCn: r[7],
     rank: r[8], tier: r[9], playable: !!r[10]
@@ -151,7 +160,7 @@
 
   const LN_DETAIL_WORDS = Array.isArray(window.LN_DETAIL_WORDS) ? new Set(window.LN_DETAIL_WORDS.map(w => String(w).toLowerCase())) : null;
   const LN_DETAIL_INFLIGHT = new Map();
-  WR.hasLnDetail = word => !!(LN_DETAIL_WORDS && LN_DETAIL_WORDS.has(String(word || '').toLowerCase()));
+  WR.hasLnDetail = word => examId === 'cet4' && !!(LN_DETAIL_WORDS && LN_DETAIL_WORDS.has(String(word || '').toLowerCase()));
   WR.loadLnDetail = function(word, cb){
     const slug = String(word || '').toLowerCase();
     const done = typeof cb === 'function' ? cb : function(){};
@@ -254,7 +263,15 @@
   function bossClearedCount(){ return zones.filter(z => isStageCleared(`${z.id}-6`)).length; }
 
   /* ---------------- state ---------------- */
-  const SAVE_KEY = 'wordrealm.save.v1';
+  const SAVE_KEY = 'wordrealm.save.v1.' + examId;
+  if (examId === 'cet4') {
+    try {
+      if (localStorage.getItem('wordrealm.save.v1') && !localStorage.getItem(SAVE_KEY)) {
+        localStorage.setItem(SAVE_KEY, localStorage.getItem('wordrealm.save.v1'));
+        localStorage.removeItem('wordrealm.save.v1');
+      }
+    } catch(e){}
+  }
   function defaultState(){
     return {
       v: 1,
@@ -698,12 +715,13 @@
   const NAV = [
     { id:'home', label:'营地', icon:'home', mobile:true },
     { id:'map', label:'远征地图', icon:'map', mobile:true },
-    { id:'writing', label:'写作竞技场', icon:'pen', mobile:true },
-    { id:'translation', label:'翻译熔炉', icon:'translate', mobile:true },
+    { id:'writing', label:'写作竞技场', icon:'pen', mobile:true, exam:'cet4' },
+    { id:'translation', label:'翻译熔炉', icon:'translate', mobile:true, exam:'cet4' },
     { id:'codex', label:'词库图鉴', icon:'book', mobile:true },
     { id:'stats', label:'战绩', icon:'chart', mobile:false },
     { id:'settings', label:'设置', icon:'settings', mobile:false }
   ];
+  WR.navVisible = item => !item.exam || item.exam === examId;
   const TITLES = {
     home:'营地', map:'远征地图', writing:'写作竞技场', translation:'翻译熔炉',
     codex:'词库图鉴', stats:'战绩与成就', settings:'设置', battle:'战斗'
@@ -711,14 +729,14 @@
   function renderNav(route){
     const nav = $('#main-nav');
     if (nav){
-      nav.innerHTML = NAV.map(n => {
+      nav.innerHTML = NAV.filter(WR.navVisible).map(n => {
         const active = n.id === route.name || (route.name === 'battle' && n.id === 'map');
         return `<a class="nav-item ${active?'active':''}" href="#/${n.id}">${icon(n.icon, 19)}<span>${n.label}</span>${n.id==='codex'?`<span class="nav-badge">${fmt(WR.WORD_TOTAL)}</span>`:''}</a>`;
       }).join('');
     }
     const mnav = $('#mobile-nav');
     if (mnav){
-      mnav.innerHTML = NAV.filter(n => n.mobile).map(n => {
+      mnav.innerHTML = NAV.filter(n => n.mobile && WR.navVisible(n)).map(n => {
         const active = n.id === route.name || (route.name === 'battle' && n.id === 'map');
         return `<a class="mnav-item ${active?'active':''}" href="#/${n.id}">${icon(n.icon, 19)}<span>${n.label.slice(0,4)}</span></a>`;
       }).join('');

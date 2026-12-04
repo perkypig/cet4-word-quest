@@ -273,14 +273,14 @@
         <div class="ob-art"><svg viewBox="0 0 120 140"><use href="#mascot"/></svg></div>
         <div>
           <div class="eyebrow">${isFirst ? 'WELCOME TO WORD REALM' : 'WELCOME BACK'}</div>
-          <h2 class="ob-title">把四级单词<br><span>打成一场 RPG</span></h2>
-          <p class="ob-desc">主线闯关、Boss 战、连击、成就、SRS 复习，再加上写作竞技场和翻译熔炉。所有进度自动保存在本机。</p>
+          <h2 class="ob-title">把${esc(WR.exam.label)}词汇<br><span>打成一场 RPG</span></h2>
+          <p class="ob-desc">主线闯关、Boss 战、连击、成就、SRS 复习${WR.examId==='cet4' ? '，再加上写作竞技场和翻译熔炉' : ''}。所有进度自动保存在本机。</p>
         </div>
       </div>
       <div class="ob-features">
         <div class="ob-feature"><div class="ob-ico">${icon('sword',18)}</div><b>战斗记忆</b><span>答对造成伤害，答错被反击。连击越高，记得越牢。</span></div>
         <div class="ob-feature"><div class="ob-ico teal">${icon('refresh',18)}</div><b>遗忘曲线</b><span>每个词有 0–6 级记忆盒，到期自动进入复习队列。</span></div>
-        <div class="ob-feature"><div class="ob-ico violet">${icon('pen',18)}</div><b>写作 / 翻译</b><span>18 篇作文题、18 组翻译训练，本地批改 + 范文对照。</span></div>
+        ${WR.examId==='cet4' ? '<div class="ob-feature"><div class="ob-ico violet">'+icon('pen',18)+'</div><b>写作 / 翻译</b><span>18 篇作文题、18 组翻译训练，本地批改 + 范文对照。</span></div>' : '<div class="ob-feature"><div class="ob-ico violet">'+icon('book',18)+'</div><b>'+fmt(WR.PLAYABLE_TOTAL)+' 词库</b><span>核心词汇全收录，例句与释义随词卡走。</span></div>'}
       </div>
       <div class="divider"></div>
       <label class="ob-label">你的称呼</label>
@@ -289,7 +289,7 @@
       <div class="ob-goals" id="ob-goals">
         ${[10,20,30,50].map(n => `<button class="ob-goal ${n===currentGoal?'active':''}" data-goal="${n}">${n} 词<span>/ 天</span></button>`).join('')}
       </div>
-      <div class="ob-note">${icon('info',13)} 词库 ${fmt(WR.WORD_TOTAL)} 个 CET-4 词条 · 无账号 · 无广告 · 可导出存档</div>`;
+      <div class="ob-note">${icon('info',13)} 词库 ${fmt(WR.WORD_TOTAL)} 个 ${esc(WR.exam.label)} 词条 · 无账号 · 无广告 · 可导出存档</div>`;
     const root = WR.modal({
       title:'', sub:'', body, wide:true, closable:!isFirst,
       foot:`${isFirst?'':'<button class="btn" data-modal-close>返回</button>'}<button class="btn btn-primary btn-large" id="ob-start">${icon('play',16)} ${isFirst?'开始冒险':'保存并返回'}</button>`,
@@ -330,7 +330,7 @@
 
   /* ---------------- boot ---------------- */
   function boot(){
-    if (!window.CET4_WORDS || !window.CET4_WORDS.length){
+    if (!window[WR.exam.wordsVar] || !window[WR.exam.wordsVar].length){
       const view = WR.$('#view');
       if (view) view.innerHTML = '<div class="empty">词库数据没有加载成功，请确认 assets/js/words.js 存在。</div>';
       const bootEl = WR.$('#boot'); if (bootEl) bootEl.classList.add('done');
@@ -375,7 +375,7 @@
       return;
     }
     const url = location.href;
-    const shareData = { title: '词境远征 · WORD REALM', text: '来和我一起闯关背 CET-4 单词！', url };
+    const shareData = { title: '词境远征 · WORD REALM', text: `来和我一起闯关背 ${WR.exam.label} 单词！`, url };
     if (navigator.share) {
       navigator.share(shareData).catch(() => {});
     } else if (navigator.clipboard?.writeText) {

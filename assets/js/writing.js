@@ -103,7 +103,7 @@
     if (repeats.length) feedback.push({ type:'warn', text:`发现重复用词：${repeats.map(esc).join('、')}。换一个同义表达。` });
     if (punct.length) feedback.push({ type:'warn', text:`排版问题：${punct.join('；')}。` });
     if (uniqueRatio < .42 && words > 40) feedback.push({ type:'warn', text:`词汇重复率偏高（不同词占比 ${Math.round(uniqueRatio*100)}%）。尝试替换高频词。` });
-    if (score >= 80) feedback.push({ type:'good', text:'整体已经接近一篇可提交的 CET-4 作文。再检查时态、主谓一致和拼写。' });
+    if (score >= 80) feedback.push({ type:'good', text:`整体已经接近一篇可提交的 ${WR.exam.label} 作文。再检查时态、主谓一致和拼写。` });
 
     return {
       words, paragraphs, sentences:sentences.length, keywords:keywordHits, keywordMiss, phrases:phraseHits,
@@ -242,7 +242,7 @@
         <div>
           <div class="eyebrow">WRITING ARENA · 18 PROMPTS</div>
           <h1 class="page-title">写作竞技场</h1>
-          <p class="page-desc">18 道 CET-4 风格写作题。提纲、短语、计时器、自动分析、范文与自评量表都在这里。分数只是练习反馈，不是官方成绩。</p>
+          <p class="page-desc">18 道 ${esc(WR.exam.label)} 风格写作题。提纲、短语、计时器、自动分析、范文与自评量表都在这里。分数只是练习反馈，不是官方成绩。</p>
         </div>
         <div class="head-actions">
           <span class="chip gold">${icon('pen',14)} 已提交 ${subs.length}</span>
@@ -454,6 +454,7 @@
 
   /* ================= ROUTER VIEW ================= */
   WR.views.writing = function(view, route){
+    if (WR.examId !== 'cet4') { view.innerHTML = `<section class="panel exam-placeholder">${icon('pen',30)}<h2>写作/翻译练习</h2><p>雅思版写作与翻译练习即将上线，敬请期待</p></section>`; return; }
     const prompt = prompts().find(p => p.id === route.param);
     if (route.param && prompt) renderEssay(view, prompt);
     else renderList(view);

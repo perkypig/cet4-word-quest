@@ -27,6 +27,12 @@
 }
 .hero-desc{color:var(--ink-dim);font-size:14px;max-width:520px;line-height:1.75}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.exam-switcher{display:flex;gap:8px;margin-top:16px}
+.exam-pill{display:flex;align-items:center;gap:10px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:rgba(8,13,24,.5);color:var(--ink-dim);cursor:pointer;font:inherit;transition:.15s}
+.exam-pill span{font-size:11px;color:var(--dim)}
+.exam-pill.active{border-color:var(--gold);background:rgba(255,206,92,.13);color:var(--gold);box-shadow:0 0 14px rgba(255,206,92,.12)}
+.exam-placeholder{display:grid;justify-items:center;gap:10px;padding:48px 20px;text-align:center;color:var(--gold)}
+.exam-placeholder p{color:var(--ink-dim)}
 .hero-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px}
 .hero-meta .hm{display:flex;flex-direction:column;gap:2px}
 .hero-meta .hm b{font-family:var(--font-mono);font-size:15px;color:var(--ink)}
