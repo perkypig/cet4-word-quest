@@ -5,3 +5,4 @@ data-src/
 Thumbs.db
 .DS_Store
 .vscode/
+__pycache__/
