@@ -423,7 +423,7 @@
       listEl.innerHTML = shown.map(w => {
         const s = WR.wordState(w);
         return `<div class="word-row" data-word="${esc(w.w)}">
-          <div><div class="wr-word">${esc(w.w)}${WR.hasLnDetail(w.w) ? '<span class="tag gold wd-ln-badge" title="有高频真题详解">真题</span>' : ''}</div><div class="wr-phone">${esc(w.phone || '—')}</div></div>
+          <div><div class="wr-word">${esc(w.w)}${WR.hasLnDetail(w.w) ? '<span class="tag gold wd-ln-badge" title="有高频真题详解">真题</span>' : ''}</div><div class="wr-phone">${WR.phoneHtml(w.phone) || '—'}</div></div>
           <div class="wr-meaning">${WR.posHtml(w.meaning || w.short || '')}<div class="wr-tags" style="margin-top:5px"><span class="tag ${w.tier===1?'teal':w.tier===2?'gold':'coral'}">${w.tier===1?'基础':w.tier===2?'进阶':'挑战'}</span>${s&&s.fav?`<span class="tag coral">${icon('heart',9)} 收藏</span>`:''}${s&&(s.bad||0)>0?`<span class="tag dim">错 ${s.bad}</span>`:''}</div></div>
           <div>${masteryDots(w)}<div class="tiny dim mono" style="margin-top:4px">BOX ${WR.masteryLevel(w)}/6</div></div>
           ${dueLabel(w)}

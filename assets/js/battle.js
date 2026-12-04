@@ -339,19 +339,19 @@
       const sampleText = q.example || '选出与这个单词相符的释义。';
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.choice}</span>${timerHTML()}${progress}</div>
         <div class="q-word">${esc(q.word.w)}</div>
-        <div class="q-phone">${esc(q.word.phone || '')}</div>
+        <div class="q-phone">${WR.phoneHtml(q.word.phone)}</div>
         <div class="q-sentence">${sampleText}</div>
         <div class="answer-grid">${q.options.map((o,i) => `<button class="answer-btn" data-answer="${i}"><span class="answer-key">${String.fromCharCode(65+i)}</span><span class="answer-text">${esc(o)}</span></button>`).join('')}</div>`;
     } else if (q.type === 'reverse'){
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.reverse}</span>${timerHTML()}${progress}</div>
         <div class="q-word" style="font-family:var(--font-cn);font-size:clamp(22px,3.2vw,36px)">${esc(q.word.short || q.word.meaning)}</div>
-        <div class="q-phone">${esc(q.word.phone || '')}</div>
+        <div class="q-phone">${WR.phoneHtml(q.word.phone)}</div>
         <div class="q-sentence">${q.example || '从四个单词中选出与释义相符的一项。'}</div>
         <div class="answer-grid">${q.options.map((o,i) => `<button class="answer-btn" data-answer="${i}"><span class="answer-key">${String.fromCharCode(65+i)}</span><span class="answer-text answer-en">${esc(o)}</span></button>`).join('')}</div>`;
     } else if (q.type === 'spell'){
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.spell}</span>${timerHTML()}${progress}</div>
         <div class="q-word" id="spell-word" style="color:var(--gold);font-size:clamp(24px,3.2vw,38px);letter-spacing:.18em">${spellPattern(q.word)}</div>
-        <div class="q-phone">${esc(q.word.phone || '')}</div>
+        <div class="q-phone">${WR.phoneHtml(q.word.phone)}</div>
         <div class="q-sentence">${esc(q.word.short || q.word.meaning)}</div>
         <div class="spell-wrap"><div class="spell-hint" id="spell-hint"></div>
           <div class="spell-row"><input class="spell-input" id="spell-input" placeholder="输入完整单词" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="spell-submit" id="spell-submit">提交</button></div>
@@ -359,7 +359,7 @@
     } else {
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.listen}</span>${timerHTML()}${progress}</div>
         <div class="q-word" style="font-size:clamp(21px,3vw,32px);color:var(--teal);letter-spacing:.12em">LISTEN</div>
-        <div class="q-phone">${esc(q.word.phone || '')}</div>
+        <div class="q-phone">${WR.phoneHtml(q.word.phone)}</div>
         <div class="q-audio"><button data-audio="play">${icon('volume',12)} 播放发音</button><button data-audio="slow">0.7x 慢速</button></div>
         <div class="q-sentence">选出你听到的单词的释义。</div>
         <div class="answer-grid">${q.options.map((o,i) => `<button class="answer-btn" data-answer="${i}"><span class="answer-key">${String.fromCharCode(65+i)}</span><span class="answer-text">${esc(o)}</span></button>`).join('')}</div>`;

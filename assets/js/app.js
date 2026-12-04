@@ -65,7 +65,7 @@
       <div class="word-detail-hero">
         <div class="grow">
           <div class="wd-word">${esc(w.w)}</div>
-          <div class="wd-phone">${esc(w.phone || '暂无音标')}</div>
+          <div class="wd-phone">${WR.phoneHtml(w.phone) || '暂无音标'}</div>
         </div>
         <div class="wd-actions">
           <button class="icon-btn" data-act="speak" title="朗读单词">${icon('volume', 15)}</button>

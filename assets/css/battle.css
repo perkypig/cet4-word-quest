@@ -74,7 +74,7 @@
 .timer-ring.warn .tr-num{color:var(--coral);animation:pulse .8s infinite}
 .q-word{font-family:var(--font-en);font-size:clamp(34px,4.4vw,52px);font-weight:700;line-height:1.05;letter-spacing:.01em;text-align:center;margin:10px 0 2px;word-break:break-word}
 .q-word .q-blank{color:var(--gold);letter-spacing:.18em}
-.q-phone{text-align:center;font-family:var(--font-mono);font-size:13px;color:var(--teal);margin-bottom:2px;min-height:16px}
+.q-phone{text-align:center;font-family:var(--font-ipa);font-size:15px;color:var(--teal);margin-bottom:2px;min-height:16px;letter-spacing:.02em}
 .q-sentence{text-align:center;font-size:13px;color:var(--muted);line-height:1.55;margin-top:8px;min-height:18px}
 .q-sentence em{color:var(--gold);font-style:normal}
 .q-audio{display:flex;justify-content:center;gap:7px;margin:6px 0 2px}
@@ -239,7 +239,7 @@ body[data-route="battle"] .view{padding-bottom:12px}
   .battle-center{order:1;padding:3px 0}
   .question-panel{padding:12px 12px 10px}
   .q-word{font-size:30px;margin:5px 0 1px}
-  .q-phone{font-size:12px}
+  .q-phone{font-size:13px}
   .q-sentence{font-size:13px;margin-top:4px;min-height:0}
   .answer-grid{gap:6px;margin-top:9px}
   .answer-btn{min-height:46px;padding:7px 9px;font-size:13px;gap:6px}

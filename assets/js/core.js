@@ -208,6 +208,26 @@
     return posChipify(s);
   };
 
+  /* 音标显示：清洗脏字符（零宽/弯引号→重音符/全角标点→半角），
+     按 ; 分多音段，每段中真正的 IPA 序列包 /…/（英文注释保留不包） */
+  WR.phoneHtml = function(phone){
+    const s = String(phone || '')
+      .replace(/[\u200b\u200c\u200d]/g, '')
+      .replace(/[\u2018\u2019\u02bc]/g, '\u02c8')
+      .replace(/；/g, ';')
+      .replace(/，/g, ',');
+    if (!s.trim()) return '';
+    const TOKEN = /([A-Za-z.,()\-ˈˌː\u0100-\u02ff]+)/g;
+    const isIpa = t => /[\u0100-\u02ff]/.test(t);
+    return s.split(';').map(part => {
+      part = part.trim();
+      if (!part) return '';
+      const wrapped = esc(part).replace(TOKEN, m => isIpa(m) ? '/' + m + '/' : m);
+      if (!wrapped.includes('/') && /^[a-z]{1,6}$/.test(part)) return '/' + part + '/';
+      return wrapped;
+    }).filter(Boolean).join('; ');
+  };
+
   /* zones / campaign */
   const zones = window.ZONES || [];
   const tier1 = PLAYABLE.filter(w => w.tier === 1);
