@@ -26,6 +26,13 @@ SOURCES = [
 
 PLAYABLE_RE = re.compile(r"^[A-Za-z][A-Za-z'’\-]*$")
 
+# 数据源记忆法勘误：重跑构建时覆盖 remMethod 原值（改文件无效，会被冲掉）
+MEMO_OVERRIDES = {
+    # 原: not(知道) + able(可…的) → 可知道的 → 值得注意的
+    # 词根实为拉丁 notāre/note(注意、记下)，与否定词 not 无关
+    "notable": "not(e)(注意、记下) + able(可…的) → 值得被注意的 → 值得注意的",
+}
+
 
 def load_book(zip_path, name):
     with zipfile.ZipFile(zip_path) as z:
@@ -101,6 +108,7 @@ def to_row(obj):
     if en_defs:
         detail["en"] = en_defs
     memo = ((c.get("remMethod") or {}).get("val") or "").strip()
+    memo = MEMO_OVERRIDES.get(head.lower(), memo) if head else memo
     if memo:
         detail["memo"] = memo
     syno = ((c.get("syno") or {}).get("synos")) or []
