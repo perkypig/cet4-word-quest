@@ -208,21 +208,32 @@
     return posChipify(s);
   };
 
-  /* 音标显示：清洗脏字符（零宽/弯引号→重音符/全角标点→半角），
-     按 ; 分多音段，每段中真正的 IPA 序列包 /…/（英文注释保留不包） */
+  /* 音标显示：先归一化脏字符与紧凑记号为标准 IPA，
+     再按 ; 分多音段，段内真正的 IPA 片段包 /…/（纯英文片段保留不包）
+     紧凑记号：' → ˈ 重音，: → ː 长音，3 → ə，,（无空格）→ ˌ 次重音，", " → 两读分列，[ ] → 冗余框号 */
   WR.phoneHtml = function(phone){
     const s = String(phone || '')
       .replace(/[\u200b\u200c\u200d]/g, '')
-      .replace(/[\u2018\u2019\u02bc]/g, '\u02c8')
+      .replace(/[\u2018\u2019\u02bc\u0027]/g, '\u02c8')
       .replace(/；/g, ';')
       .replace(/，/g, ',');
     if (!s.trim()) return '';
-    const TOKEN = /([A-Za-z.,()\-ˈˌː\u0100-\u02ff]+)/g;
-    const isIpa = t => /[\u0100-\u02ff]/.test(t);
+    const isIpa = t => /[^ -~]/.test(t);
+    const seg = part => part
+      .replace(/^\[|\]$/g, '')
+      .split(/,\s+/)
+      .map(v => v
+        .replace(/,/g, '\u02cc')
+        .replace(/:/g, '\u02d0')
+        .replace(/3/g, '\u0259')
+        .replace(/\S+/g, m => isIpa(m) ? '/' + esc(m) + '/' : esc(m))
+        .trim())
+      .filter(Boolean)
+      .join('; ');
     return s.split(';').map(part => {
       part = part.trim();
       if (!part) return '';
-      const wrapped = esc(part).replace(TOKEN, m => isIpa(m) ? '/' + m + '/' : m);
+      const wrapped = seg(part);
       if (!wrapped.includes('/') && /^[a-z]{1,6}$/.test(part)) return '/' + part + '/';
       return wrapped;
     }).filter(Boolean).join('; ');
