@@ -27,11 +27,13 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Assemble website
         run: |
-          mkdir -p site/assets/css site/assets/js
+          mkdir -p site/assets/css site/assets/js site/assets/data
           cp index.html manifest.webmanifest sw.js site/
           cp assets/favicon.svg assets/share-card.svg site/assets/
           cp assets/css/*.css site/assets/css/
           cp assets/js/*.js site/assets/js/
+          cp assets/data/ielts-words.js assets/data/ielts-detail.js site/assets/data/
+          cp -r assets/data/cet4-detail site/assets/data/
           touch site/.nojekyll
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
