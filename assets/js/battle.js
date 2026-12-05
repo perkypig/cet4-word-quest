@@ -595,7 +595,7 @@
     updateHUD();
     updateProgress();
     const terminal = S.enemyHP <= 0 || S.playerHP <= 0 || (S.config.timeAttack && S.globalLeft <= 0);
-    const delay = correct ? 820 : 1250;
+    const delay = correct ? 820 : Math.min(3000, 1500 + q.word.w.length * 120);
     S.advanceTimer = setTimeout(() => {
       if (S.ended) return;
       if (terminal) finish();
