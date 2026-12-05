@@ -162,6 +162,24 @@
       return '_';
     }).join(' ');
   }
+  /* 空格格渲染：值来自隐形输入框，格子只是视觉层 */
+  function paintSpellSlots(){
+    const input = WR.$('#spell-input');
+    const slotsEl = WR.$('#spell-slots');
+    if (!input || !slotsEl) return;
+    const val = String(input.value || '');
+    const caret = input.selectionStart != null ? input.selectionStart : val.length;
+    WR.$$('.spell-slot', slotsEl).forEach((s, i) => {
+      const ch = val[i] || '';
+      if (s.textContent !== ch) s.textContent = ch;
+      s.classList.toggle('caret', i === caret);
+    });
+  }
+  /* 光标移动（方向键/回选）时刷新格子高亮；全局只绑一次 */
+  document.addEventListener('selectionchange', () => {
+    const input = WR.$('#spell-input');
+    if (input && document.activeElement === input) paintSpellSlots();
+  });
   function typeFor(mode, i){
     if (mode === 'spell') return 'spell';
     if (mode === 'listen') return 'listen';
@@ -349,12 +367,17 @@
         <div class="q-sentence">${q.example || '从四个单词中选出与释义相符的一项。'}</div>
         <div class="answer-grid">${q.options.map((o,i) => `<button class="answer-btn" data-answer="${i}"><span class="answer-key">${String.fromCharCode(65+i)}</span><span class="answer-text answer-en">${esc(o)}</span></button>`).join('')}</div>`;
     } else if (q.type === 'spell'){
+      const n = String(q.word.w).split('').length;
+      const slots = Array.from({ length: n }, (_, i) => `<div class="spell-slot" data-i="${i}"></div>`).join('');
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.spell}</span>${timerHTML()}${progress}</div>
         <div class="q-word" id="spell-word" style="color:var(--gold);font-size:clamp(24px,3.2vw,38px);letter-spacing:.18em">${spellPattern(q.word)}</div>
         <div class="q-phone">${WR.phoneHtml(q.word.phone)}</div>
         <div class="q-sentence">${esc(q.word.short || q.word.meaning)}</div>
         <div class="spell-wrap"><div class="spell-hint" id="spell-hint"></div>
-          <div class="spell-row"><input class="spell-input" id="spell-input" placeholder="输入完整单词" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="spell-submit" id="spell-submit">提交</button></div>
+          <div class="spell-row">
+            <div class="spell-slots" id="spell-slots">${slots}<input class="spell-input" id="spell-input" maxlength="${n}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="输入单词"></div>
+            <button class="spell-submit" id="spell-submit">提交</button>
+          </div>
         </div>`;
     } else {
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.listen}</span>${timerHTML()}${progress}</div>
@@ -370,8 +393,10 @@
     updateHUD();
     bindQuestionEvents();
     if (S.started && !S.ended) startTimer();
-    if (q.type === 'spell'){
-      setTimeout(() => { const input = WR.$('#spell-input'); if (input && S.started && !S.ended) input.focus(); }, 60);
+    if (q.type === 'spell' && S.started && !S.ended){
+      /* 同步聚焦：首题能吃到"开始战斗"的点击手势，手机键盘直接弹出 */
+      const input = WR.$('#spell-input');
+      if (input){ input.focus(); paintSpellSlots(); }
     }
     if (q.type === 'listen' && S.started && !S.ended) setTimeout(() => speakQuestion(false), 220);
   }
@@ -386,13 +411,38 @@
     });
     const input = WR.$('#spell-input');
     const submit = WR.$('#spell-submit');
+    const slotsEl = WR.$('#spell-slots');
     if (input){
       input.addEventListener('keydown', e => {
         if (e.key === 'Enter'){ e.preventDefault(); submitSpell(); }
       });
+      input.addEventListener('keyup', e => {
+        if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) paintSpellSlots();
+      });
       input.addEventListener('input', () => {
-        if (input.classList.contains('wrong') || input.classList.contains('correct')) return;
+        if (slotsEl && (slotsEl.classList.contains('wrong') || slotsEl.classList.contains('correct'))) return;
+        let v = String(input.value).toLowerCase().replace(/[^a-z]/g, '');
+        const max = slotsEl ? slotsEl.querySelectorAll('.spell-slot').length : 0;
+        if (max && v.length > max) v = v.slice(0, max);
+        if (v !== input.value){
+          input.value = v;
+          try { input.setSelectionRange(v.length, v.length); } catch(_){}
+        }
+        paintSpellSlots();
         if (WR.state.settings.sound && Math.random() < .3) WR.audio.type();
+      });
+    }
+    if (slotsEl && input){
+      /* 点哪格，光标就跳到哪格 */
+      slotsEl.addEventListener('click', e => {
+        const s = e.target.closest('.spell-slot');
+        if (!s || S.locked) return;
+        if (slotsEl.classList.contains('wrong') || slotsEl.classList.contains('correct')) return;
+        e.preventDefault();
+        input.focus();
+        const i = Number(s.dataset.i);
+        try { input.setSelectionRange(i, i); } catch(_){}
+        paintSpellSlots();
       });
     }
     if (submit) submit.addEventListener('click', submitSpell);
@@ -415,8 +465,12 @@
     if (!input) return;
     const val = input.value.trim();
     if (!val){
-      input.classList.add('wrong');
-      setTimeout(() => input.classList.remove('wrong'), 350);
+      const slotsEl = WR.$('#spell-slots');
+      if (slotsEl){
+        slotsEl.classList.add('wrong');
+        setTimeout(() => slotsEl.classList.remove('wrong'), 350);
+      }
+      input.focus();
       WR.audio.wrong();
       const feed = WR.$('#feedback');
       if (feed) feed.innerHTML = '<span class="fb-cn">先输入一个答案，或者等计时结束。</span>';
@@ -607,11 +661,9 @@
   }
   function markAnswerUI(q, selected, correct){
     if (q.type === 'spell'){
-      const input = WR.$('#spell-input');
-      if (input){
-        input.classList.add(correct ? 'correct' : 'wrong');
-        input.disabled = true;
-      }
+      /* 状态类加在格子容器上；不 disable 输入框——焦点保留键盘才不收起 */
+      const slotsEl = WR.$('#spell-slots');
+      if (slotsEl) slotsEl.classList.add(correct ? 'correct' : 'wrong');
       const hint = WR.$('#spell-hint');
       if (hint) hint.textContent = correct ? '✓ ' + q.word.w : '✗ 正确拼写：' + q.word.w;
       return;
