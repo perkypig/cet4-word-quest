@@ -110,6 +110,7 @@
 }
 .spell-slot:active{background:#0d1c33}
 .spell-slot.caret{border-color:var(--gold);animation:slotPulse 1.1s ease-in-out infinite}
+.spell-slot.revealed{border-color:rgba(255,206,92,.7);background:rgba(255,206,92,.12);color:var(--gold);cursor:default}
 .spell-slots.correct .spell-slot{border-color:var(--teal);color:var(--teal);background:rgba(78,225,193,.08)}
 .spell-slots.wrong .spell-slot{border-color:var(--coral);color:var(--coral)}
 .spell-slots.wrong{animation:shakeX .32s}
