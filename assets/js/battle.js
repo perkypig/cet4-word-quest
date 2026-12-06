@@ -153,12 +153,16 @@
     if (re.test(safe)) return safe.replace(new RegExp('\\b' + escapeRe(w.w) + '\\b', 'ig'), '<em>____</em>');
     return '';
   }
+  /* "开局就显示"的字符下标（目前只有首字母；后续要初始显示中间字母时只改这里） */
+  function shownIndices(w){
+    return String(w && w.w || '').length ? [0] : [];
+  }
   function spellPattern(w, revealed=[]){
+    const shown = shownIndices(w);
     const chars = String(w.w).split('');
     return chars.map((c, i) => {
       if (!/[a-z]/i.test(c)) return c;
-      if (revealed.includes(i)) return c;
-      if (i === 0) return c;
+      if (revealed.includes(i) || shown.includes(i)) return c;
       return '_';
     }).join(' ');
   }
@@ -171,15 +175,23 @@
   function spellRevealed(){
     return (S.currentQ && S.currentQ.type === 'spell') ? (S.revealed || []) : [];
   }
-  function isFixedSlot(word, revealed, i){
+  function spellShown(){
+    const w = (S.currentQ && S.currentQ.type === 'spell') ? S.currentQ.word : null;
+    return w ? shownIndices(w) : [];
+  }
+  /* "已显示"集合 = 开局显示 ∪ 提示揭示，锁定格判定统一用它 */
+  function spellDisplayed(){
+    return [...new Set([...spellShown(), ...spellRevealed()])];
+  }
+  function isFixedSlot(word, displayed, i){
     const c = word.charAt(i);
-    return !/[a-z]/i.test(c) || revealed.includes(i);
+    return !/[a-z]/i.test(c) || displayed.includes(i);
   }
   function userSlotCount(){
     const word = spellWord();
-    const revealed = spellRevealed();
+    const displayed = spellDisplayed();
     let c = 0;
-    for (let i = 0; i < word.length; i++) if (!isFixedSlot(word, revealed, i)) c++;
+    for (let i = 0; i < word.length; i++) if (!isFixedSlot(word, displayed, i)) c++;
     return c;
   }
   function paintSpellSlots(){
@@ -188,19 +200,19 @@
     if (!input || !slotsEl) return;
     const val = String(input.value || '');
     const word = spellWord();
-    const revealed = spellRevealed();
+    const displayed = spellDisplayed();
     const caret = input.selectionStart != null ? input.selectionStart : val.length;
     const slotEls = WR.$$('.spell-slot', slotsEl);
     let k = 0, caretSlot = -1;
     slotEls.forEach((s, i) => {
-      if (isFixedSlot(word, revealed, i)){
+      if (isFixedSlot(word, displayed, i)){
         if (s.textContent !== (word.charAt(i) || '')) s.textContent = word.charAt(i) || '';
-        s.classList.toggle('revealed', revealed.includes(i));
+        s.classList.toggle('locked', displayed.includes(i));
       } else {
         if (k === caret) caretSlot = i;
         const ch = k < val.length ? val[k] : '';
         if (s.textContent !== ch) s.textContent = ch;
-        s.classList.remove('revealed');
+        s.classList.remove('locked');
         k++;
       }
       s.classList.toggle('caret', i === caretSlot);
@@ -211,11 +223,11 @@
     const input = WR.$('#spell-input');
     const word = spellWord();
     if (!input || !word) return '';
-    const revealed = spellRevealed();
+    const displayed = spellDisplayed();
     const val = String(input.value || '');
     let k = 0, out = '';
     for (let i = 0; i < word.length; i++){
-      if (isFixedSlot(word, revealed, i)) out += word.charAt(i);
+      if (isFixedSlot(word, displayed, i)) out += word.charAt(i);
       else out += (k < val.length ? val[k++] : '');
     }
     return out;
@@ -423,6 +435,9 @@
             <div class="spell-slots" id="spell-slots">${slots}<input class="spell-input" id="spell-input" maxlength="${n}" type="text" inputmode="latin" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="输入单词"></div>
             <button class="spell-submit" id="spell-submit">提交</button>
           </div>
+          <div class="spell-kb" id="spell-kb" aria-label="字母键盘">${['qwertyuiop','asdfghjkl','zxcvbnm'].map((row,ri) =>
+            `<div class="kb-row">${row.split('').map(k => `<button type="button" class="kb-key" data-k="${k}">${k}</button>`).join('')}${ri === 2 ? '<button type="button" class="kb-key kb-del" data-del="1" aria-label="删除">⌫</button>' : ''}</div>`
+          ).join('')}</div>
         </div>`;
     } else {
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.listen}</span>${timerHTML()}${progress}</div>
@@ -510,6 +525,39 @@
         try { input.setSelectionRange(pos, pos); } catch(_){}
         syncSpell();
       });
+      /* 内置字母键盘（移动端可见）：屏蔽系统输入法，只收英文字母 */
+      const kb = WR.$('#spell-kb');
+      if (kb){
+        if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 640){
+          input.readOnly = true; /* 只读时点聚焦不弹系统键盘，输入全靠内置键盘 */
+        }
+        kb.addEventListener('click', e => {
+          const key = e.target.closest('.kb-key');
+          if (!key || S.locked) return;
+          if (slotsEl.classList.contains('wrong') || slotsEl.classList.contains('correct')) return;
+          e.preventDefault();
+          input.focus({ preventScroll: true });
+          const v = String(input.value || '');
+          const pos = input.selectionStart != null ? input.selectionStart : v.length;
+          const end = input.selectionEnd != null ? input.selectionEnd : pos;
+          let nv, np;
+          if (key.dataset.del){
+            nv = (pos !== end) ? v.slice(0, pos) + v.slice(end)
+               : (pos > 0 ? v.slice(0, pos - 1) + v.slice(pos) : v);
+            np = (pos !== end) ? pos : Math.max(0, pos - 1);
+          } else {
+            nv = v.slice(0, pos) + key.dataset.k + v.slice(end);
+            const max = userSlotCount();
+            const az = nv.replace(/[^a-z]/g, '');
+            if (max && az.length > max) nv = nv.slice(0, nv.length - (az.length - max));
+            np = Math.min(pos + 1, nv.length);
+          }
+          input.value = nv;
+          try { input.setSelectionRange(np, np); } catch(_){}
+          paintSpellSlots();
+          if (WR.state.settings.sound) WR.audio.type();
+        });
+      }
     }
     if (slotsEl && input){
       /* 点哪格，光标就跳到哪格；锁定格点了只聚焦、光标不动 */
@@ -520,8 +568,8 @@
         e.preventDefault();
         input.focus();
         const i = Number(s.dataset.i);
-        const word = spellWord(), revealed = spellRevealed();
-        if (isFixedSlot(word, revealed, i)){
+        const word = spellWord(), displayed = spellDisplayed();
+        if (isFixedSlot(word, displayed, i)){
           paintSpellSlots();
           return;
         }
@@ -816,15 +864,31 @@
       let hintMsg = '已排除两个错误选项';
       if (q && q.type === 'spell'){
         const letters = q.word.w.split('').map((c,i) => /[a-z]/i.test(c) ? i : -1).filter(i => i >= 0);
-        const candidates = letters.filter(i => i !== 0 && !S.revealed.includes(i));
-        shuffle(candidates).slice(0, 2).forEach(i => S.revealed.push(i));
+        const shownNow = spellShown();
+        const candidates = letters.filter(i => !shownNow.includes(i) && !S.revealed.includes(i));
+        const added = shuffle(candidates).slice(0, 2);
+        /* 先把玩家已打进"即将揭示格"的字符从缓冲区移除，防止错位 */
+        const dispBefore = spellDisplayed();
+        const si = WR.$('#spell-input');
+        if (si){
+          const w = q.word.w, v = String(si.value || '');
+          let k = 0, keep = '';
+          for (let i = 0; i < w.length; i++){
+            if (isFixedSlot(w, dispBefore, i)) continue;
+            const ch = v.charAt(k);
+            if (ch !== '' && !added.includes(i)) keep += ch;
+            k++;
+          }
+          si.value = keep;
+        }
+        added.forEach(i => S.revealed.push(i));
         const wordEl = WR.$('#spell-word');
         if (wordEl) wordEl.textContent = spellPattern(q.word, S.revealed);
         /* 揭示字母直接锁进对应格子：玩家不用再打这几个字母 */
         paintSpellSlots();
         const hint = WR.$('#spell-hint');
-        if (hint) hint.textContent = `已揭示 ${S.revealed.length} 个字母，已帮你填好`;
-        hintMsg = `已揭示 ${S.revealed.length} 个字母，已帮你填好`;
+        if (hint) hint.textContent = `又揭示了 ${added.length} 个字母，已帮你填好`;
+        hintMsg = `又揭示了 ${added.length} 个字母，已帮你填好`;
       } else if (q && q.type !== 'spell'){
         const wrong = q.options.map((_,i)=>i).filter(i => i !== q.correctIndex);
         shuffle(wrong).slice(0, 2).forEach(i => {
