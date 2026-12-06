@@ -426,19 +426,21 @@
     } else if (q.type === 'spell'){
       const n = String(q.word.w).split('').length;
       const slots = Array.from({ length: n }, (_, i) => `<div class="spell-slot" data-i="${i}"></div>`).join('');
+      /* 输入格即题面：格子直接放在题目位置（替代旧的 r _ _ _ 文本行），
+         锁定格显示已给字母，下面跟音标+释义+键盘 */
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.spell}</span>${timerHTML()}${progress}</div>
-        <div class="q-word" id="spell-word" style="color:var(--gold);font-size:clamp(24px,3.2vw,38px);letter-spacing:.18em">${spellPattern(q.word)}</div>
-        <div class="q-phone">${WR.phoneHtml(q.word.phone)}</div>
-        <div class="q-sentence">${esc(q.word.short || q.word.meaning)}</div>
-        <div class="spell-wrap"><div class="spell-hint" id="spell-hint"></div>
+        <div class="spell-wrap">
+          <div class="spell-hint" id="spell-hint"></div>
           <div class="spell-row">
             <div class="spell-slots" id="spell-slots">${slots}<input class="spell-input" id="spell-input" maxlength="${n}" type="text" inputmode="latin" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="输入单词"></div>
             <button class="spell-submit" id="spell-submit">提交</button>
           </div>
-          <div class="spell-kb" id="spell-kb" aria-label="字母键盘">${['qwertyuiop','asdfghjkl','zxcvbnm'].map((row,ri) =>
-            `<div class="kb-row">${row.split('').map(k => `<button type="button" class="kb-key" data-k="${k}">${k}</button>`).join('')}${ri === 2 ? '<button type="button" class="kb-key kb-del" data-del="1" aria-label="删除">⌫</button>' : ''}</div>`
-          ).join('')}</div>
-        </div>`;
+        </div>
+        <div class="q-phone">${WR.phoneHtml(q.word.phone)}</div>
+        <div class="q-sentence">${esc(q.word.short || q.word.meaning)}</div>
+        <div class="spell-kb" id="spell-kb" aria-label="字母键盘">${['qwertyuiop','asdfghjkl','zxcvbnm'].map((row,ri) =>
+          `<div class="kb-row">${row.split('').map(k => `<button type="button" class="kb-key" data-k="${k}">${k}</button>`).join('')}${ri === 2 ? '<button type="button" class="kb-key kb-del" data-del="1" aria-label="删除">⌫</button>' : ''}</div>`
+        ).join('')}</div>`;
     } else {
       body = `<div class="q-top"><span class="q-type">${TYPE_LABEL.listen}</span>${timerHTML()}${progress}</div>
         <div class="q-word" style="font-size:clamp(21px,3vw,32px);color:var(--teal);letter-spacing:.12em">LISTEN</div>
@@ -454,9 +456,10 @@
     bindQuestionEvents();
     if (S.started && !S.ended) startTimer();
     if (q.type === 'spell' && S.started && !S.ended){
-      /* 同步聚焦：首题能吃到"开始战斗"的点击手势，手机键盘直接弹出 */
+      /* 同步聚焦：首题能吃到"开始战斗"的点击手势，手机键盘直接弹出。
+         preventScroll + 16px 字号（CSS）：防止无手势聚焦触发浏览器自动放大/跳动 */
       const input = WR.$('#spell-input');
-      if (input){ input.focus(); paintSpellSlots(); }
+      if (input){ input.focus({ preventScroll: true }); paintSpellSlots(); }
     }
     if (q.type === 'listen' && S.started && !S.ended) setTimeout(() => speakQuestion(false), 220);
   }
@@ -566,7 +569,7 @@
         if (!s || S.locked) return;
         if (slotsEl.classList.contains('wrong') || slotsEl.classList.contains('correct')) return;
         e.preventDefault();
-        input.focus();
+        input.focus({ preventScroll: true });
         const i = Number(s.dataset.i);
         const word = spellWord(), displayed = spellDisplayed();
         if (isFixedSlot(word, displayed, i)){
@@ -745,8 +748,11 @@
     if (!q) return;
     let correct = false;
     if (q.type === 'spell'){
+      /* selected = submitSpell 传入的「输入+锁定格合并」完整答案；
+         超时(selected=null)时退回输入框原始内容（判错+TIMEOUT） */
       const input = WR.$('#spell-input');
-      const val = input ? String(input.value || '').trim().toLowerCase() : String(selected || '').trim().toLowerCase();
+      const raw = (selected != null) ? String(selected) : (input ? String(input.value || '') : '');
+      const val = raw.trim().toLowerCase();
       correct = val === q.word.w.toLowerCase();
     } else {
       correct = selected !== null && selected === q.correctIndex;

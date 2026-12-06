@@ -1,4 +1,4 @@
-const CACHE_NAME = 'word-realm-v16';
+const CACHE_NAME = 'word-realm-v17';
 const APP_FILES = [
   './', './index.html', './manifest.webmanifest',
   './assets/favicon.svg', './assets/share-card.svg',

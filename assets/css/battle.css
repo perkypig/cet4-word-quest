@@ -116,14 +116,19 @@
 @media (pointer:coarse), (max-width:640px){.spell-kb{display:flex}}
 .kb-row{display:flex;gap:4px;justify-content:center}
 .kb-key{
-  flex:1;max-width:32px;height:34px;padding:0;
+  flex:1;min-width:0;height:44px;padding:0;
   background:#07101f;border:1px solid #2b4468;border-radius:6px;
-  color:#cfe3ff;font-family:var(--font-en);font-size:13px;font-weight:600;
+  color:#cfe3ff;font-family:var(--font-en);font-size:16px;font-weight:600;
   display:flex;align-items:center;justify-content:center;
   -webkit-tap-highlight-color:transparent;user-select:none;cursor:pointer;
 }
 .kb-key:active{background:var(--gold);color:#0a1424}
-.kb-del{flex:1.6;max-width:52px;font-size:15px}
+.kb-del{flex:1.6;max-width:56px;font-size:17px}
+/* 手机窄屏：格子收窄保长词一行排得下，提交键同步降高 */
+@media (max-width:640px){
+  .spell-slot{width:28px;height:46px;font-size:18px}
+  .spell-submit{width:64px;height:46px;font-size:13px}
+}
 .spell-slots.correct .spell-slot{border-color:var(--teal);color:var(--teal);background:rgba(78,225,193,.08)}
 .spell-slots.wrong .spell-slot{border-color:var(--coral);color:var(--coral)}
 .spell-slots.wrong{animation:shakeX .32s}
@@ -131,6 +136,7 @@
 .spell-input{
   position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;
   padding:0;border:0;background:transparent;caret-color:transparent;
+  font-size:16px; /* 低于16px会在移动端聚焦时被浏览器自动放大页面 */
 }
 .spell-submit{width:72px;height:52px;border-radius:4px;border:1px solid rgba(255,206,92,.4);background:linear-gradient(180deg,#ffe089,#ffb020);color:#241705;font-weight:700;font-size:12px;box-shadow:0 4px 0 #a86d00}
 .spell-submit:active{transform:translateY(2px);box-shadow:0 1px 0 #a86d00}
